@@ -7,11 +7,13 @@ import MovieInfo from "@/components/movie-info"
 import { ArrowLeft } from "lucide-react"
 import MovieGrid from "@/components/movie-grid";
 import {CommentSection} from "@/components/comment-section/comment-section";
+import {useEffect, useState} from "react";
 
 export const MovieDetail = ({id} : any) => {
 
     const { movies , comments } = useSelector((state: RootState) => state.movies)
 
+    const [activeComment , setActiveComment] = useState(false)
     const movie = movies.find((m) => m.id === id)
 
 
@@ -33,18 +35,27 @@ export const MovieDetail = ({id} : any) => {
         )
     }
 
+    useEffect(() => {
+        if(activeComment){
+            document.body.style.overflow = "hidden"
+        }else {
+            document.body.style.overflow = "auto"
+        }
+    } , [activeComment])
+
     return (
         <div className="min-h-screen bg-background text-foreground">
 
-            <MovieInfo movie={movie} />
+            <MovieInfo movie={movie} setActiveComment={setActiveComment} activeComment={activeComment}/>
 
             <div className="sm:w-[80%] w-[90%] mx-auto mb-12">
                 <MoviePlayer videoUrl={movie.videoUrl} title={movie.title} />
             </div>
 
-            <div className={"container mx-auto sm:px-4 px-1 sm:py-8 py-4"}>
-                <CommentSection comments={comments}/>
-            </div>
+                {/*<div className={"container mx-auto sm:px-4 px-1 sm:py-8 py-4"}>*/}
+                    <CommentSection setActiveComment={setActiveComment} activeComment={activeComment} />
+                {/*</div>*/}
+
 
             <div className="container mx-auto sm:px-4 px-1 sm:py-8 py-4">
                 <h2 className="text-2xl font-bold mb-4">O'xshash filmlar</h2>

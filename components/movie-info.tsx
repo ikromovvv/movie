@@ -4,7 +4,7 @@ import type { Movie } from "@/store/slices/moviesSlice"
 import { Calendar, Clock, Star, User } from "lucide-react"
 import {useRouter} from "next/navigation";
 
-export default function MovieInfo({ movie }: { movie: Movie }) {
+export default function MovieInfo({ movie , activeComment , setActiveComment }: { movie: Movie , activeComment: boolean , setActiveComment: any }) {
 
 
   const router = useRouter();
@@ -78,6 +78,9 @@ export default function MovieInfo({ movie }: { movie: Movie }) {
             {/*</button>*/}
             <button className=" w-[150px] h-[40px] text-[13px] bg-card text-foreground border border-border rounded-lg font-bold text-lg hover:border-primary transition-colors active:scale-95">
               Add to Watchlist
+            </button>
+            <button onClick={() => setActiveComment(true)} className=" w-[150px] h-[40px] text-[13px] bg-card text-foreground border border-border rounded-lg font-bold text-lg hover:border-primary transition-colors active:scale-95">
+              Kamentlarni kurish
             </button>
           </div>
         </div>

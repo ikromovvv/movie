@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { List, Input, Button, Card, Typography, Space, Rate } from "antd";
+import { useState, useEffect } from "react";
+import { List, Input, Card, Space, Rate, Modal } from "antd";
 import {
     LikeOutlined,
     DislikeOutlined,
@@ -9,184 +9,158 @@ import {
     DislikeFilled,
     StarFilled,
 } from "@ant-design/icons";
-import { useToast } from "@/hooks/use-toast";
-import {addComment} from "@/store/slices/moviesSlice";
-import {useDispatch} from "react-redux";
 
-const { Paragraph, Text } = Typography;
+const { TextArea } = Input;
 
-interface CommentType {
+
+export interface CommentType {
     id: number;
-    author: string;
-    content: string;
-    datetime: string;
-    rating?: number; // 1-5
-    likes?: number;
-    dislikes?: number;
+    name: string; // ism qo‘shildi
+    text: string;
+    likes: number;
+    dislikes: number;
+    rating: number;
     userAction?: "like" | "dislike" | null;
-    isNew?: boolean;
 }
 
 interface CommentSectionProps {
-    comments: CommentType[];
+    activeComment: boolean;
+    setActiveComment: (val: boolean) => void;
 }
 
-export const CommentSection = ({ comments }: CommentSectionProps) => {
-    const [commentList, setCommentList] = useState<CommentType[]>(
-        comments.map((c) => ({
-            ...c,
-            userAction: null,
-            isNew: false,
-            rating: 0,
-        }))
-    );
-    const [newComment, setNewComment] = useState<string>("");
-    const [newRating, setNewRating] = useState<number>(0); // yulduzchalar
+export const CommentSection = ({ activeComment, setActiveComment }: CommentSectionProps) => {
+    const [comments, setComments] = useState<CommentType[]>([]);
+    const [name, setName] = useState("");
+    const [text, setText] = useState("");
+    const [rating, setRating] = useState(0);
 
-    const { toast } = useToast();
+    // Backenddan olish
+    useEffect(() => {
+        fetch("http://192.168.100.133:4000/comments")
+            .then(res => res.json())
+            .then(data => setComments(data.map((c: CommentType) => ({ ...c, userAction: null }))));
+    }, []);
 
-    const dispatch = useDispatch()
+    // Socket listen
 
-    const handleAddComment = () => {
-        if (!newComment.trim()) {
-            toast({ title: "Ogohlantirish", description: "Iltimos, komment kiriting!" })
-            return
-        }
+    const addComment = async () => {
+        if (!text.trim() || !name.trim()) return;
 
-        const comment: CommentType = {
-            id: Date.now(),
-            author: "Foydalanuvchi",
-            content: newComment,
-            datetime: new Date().toLocaleString(),
-            likes: 0,
-            dislikes: 0,
-            userAction: null,
-            isNew: true,
-            rating: newRating,
-        }
+        const newComment = { name, text, likes: 0, dislikes: 0, rating, userAction: null };
+        const res = await fetch("http://192.168.100.133:4000/comments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newComment),
+        });
+        const saved = await res.json();
+        setComments([saved, ...comments]);
 
-        // Lokal state ga qo‘shish
-        setCommentList([comment, ...commentList])
-        setNewComment("")
-        setNewRating(0)
-
-        // Redux store ga qo‘shish
-        // @ts-ignore
-        dispatch(addComment(comment))
-    }
-    const handleLike = (id: number) => {
-        setCommentList((prev) =>
-            prev.map((c) => {
-                if (c.id !== id) return c;
-                if (c.userAction === "like") return { ...c, likes: (c.likes || 1) - 1, userAction: null };
-                if (c.userAction === "dislike")
-                    return { ...c, dislikes: (c.dislikes || 1) - 1, likes: (c.likes || 0) + 1, userAction: "like" };
-                return { ...c, likes: (c.likes || 0) + 1, userAction: "like" };
-            })
-        );
+        setText("");
+        setName("");
+        setRating(0);
     };
 
-    const handleDislike = (id: number) => {
-        setCommentList((prev) =>
-            prev.map((c) => {
-                if (c.id !== id) return c;
-                if (c.userAction === "dislike") return { ...c, dislikes: (c.dislikes || 1) - 1, userAction: null };
-                if (c.userAction === "like")
-                    return { ...c, likes: (c.likes || 1) - 1, dislikes: (c.dislikes || 0) + 1, userAction: "dislike" };
-                return { ...c, dislikes: (c.dislikes || 0) + 1, userAction: "dislike" };
-            })
-        );
+    const handleLike = async (id: number) => {
+        const comment = comments.find(c => c.id === id);
+        if (!comment) return;
+
+        let newLikes = comment.likes, newDislikes = comment.dislikes;
+        let newAction: "like" | "dislike" | null = comment.userAction || null;
+
+        if (comment.userAction === "like") { newLikes--; newAction = null; }
+        else if (comment.userAction === "dislike") { newLikes++; newDislikes--; newAction = "like"; }
+        else { newLikes++; newAction = "like"; }
+
+        const res = await fetch(`http://192.168.100.133:4000/comments/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ likes: newLikes, dislikes: newDislikes })
+        });
+        const updated = await res.json();
+        const finalComment = { ...updated, userAction: newAction };
+        setComments(comments.map(c => c.id === id ? finalComment : c));
+    };
+
+    const handleDislike = async (id: number) => {
+        const comment = comments.find(c => c.id === id);
+        if (!comment) return;
+
+        let newLikes = comment.likes, newDislikes = comment.dislikes;
+        let newAction: "like" | "dislike" | null = comment.userAction || null;
+
+        if (comment.userAction === "dislike") { newDislikes--; newAction = null; }
+        else if (comment.userAction === "like") { newLikes--; newDislikes++; newAction = "dislike"; }
+        else { newDislikes++; newAction = "dislike"; }
+
+        const res = await fetch(`http://192.168.100.133:4000/comments/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ likes: newLikes, dislikes: newDislikes })
+        });
+        const updated = await res.json();
+        const finalComment = { ...updated, userAction: newAction };
+        setComments(comments.map(c => c.id === id ? finalComment : c));
     };
 
     return (
-        <div
-            style={{
-                display: "flex",
-                flexDirection: "column",
-                height: 500,
-                border: "1px solid #e8e8e8",
-                borderRadius: 8,
-            }}
+        <Modal
+            open={activeComment}
+            onCancel={() => setActiveComment(false)}
+            onOk={addComment}
+            width={600}
+            style={{ padding: "16px 24px" }}
+            okText="Add Comment"
         >
-            <div style={{ flex: 1, overflowY: "auto", padding: 8 }}>
-                <List
-                    dataSource={commentList}
-                    renderItem={(item) => (
-                        <List.Item>
-                            <Card style={{ width: "100%", position: "relative" }}>
-                                {/* Card ustida yulduzchalar */}
-
-                                    {/*<div style={{ position: "absolute", top: 8, right: 8 }}>*/}
-                                    {/*    <Rate*/}
-                                    {/*        disabled*/}
-                                    {/*        defaultValue={item.rating}*/}
-                                    {/*        character={({ index }) => (*/}
-                                    {/*            <StarFilled*/}
-                                    {/*                className={item.rating && item.rating > index ? "text-yellow-400" : "text-gray-300"}*/}
-                                    {/*            />*/}
-                                    {/*        )}*/}
-                                    {/*    />*/}
-
-                                    {/*</div>*/}
+            <Space direction="vertical" style={{ width: "100%" }}>
+                {/* Ism input */}
 
 
+                {/* Rating */}
 
-                                <Text strong>{item.author}</Text>{" "}
-                                <Text type="secondary">{item.datetime}</Text>
-                                <Paragraph>{item.content}</Paragraph>
+                {/* Comment list */}
+                <div style={{ maxHeight: 300, overflowY: "auto", marginTop: 12 }}>
+                    <List
+                        itemLayout="vertical"
+                        dataSource={comments}
+                        renderItem={item => (
+                            <Card key={item.id} style={{ marginBottom: 12, paddingTop: 12, paddingBottom: 12 }}>
+                                <div style={{ position: "absolute", top: 12, right: 12 }}>
+                                    <Rate disabled defaultValue={item.rating} character={<StarFilled />} />
+                                </div>
+                                <div style={{ fontWeight: "bold", marginBottom: 4 }}>{item.name}</div>
+                                {item.text}
                                 <Space>
-                                    <Button
-                                        icon={item.userAction === "like" ? <LikeFilled /> : <LikeOutlined />}
-                                        size="small"
-                                        onClick={() => handleLike(item.id)}
-                                    >
-                                        {item.likes}
-                                    </Button>
-                                    <Button
-                                        icon={item.userAction === "dislike" ? <DislikeFilled /> : <DislikeOutlined />}
-                                        size="small"
-                                        onClick={() => handleDislike(item.id)}
-                                    >
-                                        {item.dislikes}
-                                    </Button>
+                                    <span onClick={() => handleLike(item.id)} style={{ cursor: "pointer" }}>
+                                        {item.userAction === "like" ? <LikeFilled /> : <LikeOutlined />} {item.likes}
+                                    </span>
+                                    <span onClick={() => handleDislike(item.id)} style={{ cursor: "pointer" }}>
+                                        {item.userAction === "dislike" ? <DislikeFilled /> : <DislikeOutlined />} {item.dislikes}
+                                    </span>
                                 </Space>
                             </Card>
-                        </List.Item>
-                    )}
-                />
-            </div>
+                        )}
+                    />
+                </div>
+            </Space>
+           <div className={"mt-[15px]"}>
+               <Input
+                   placeholder="Ismingiz"
+                   value={name}
+                   onChange={e => setName(e.target.value)}
+                   style={{ fontSize: 16, marginBottom: 8 }}
+               />
 
-            <div style={{ padding: 8, borderTop: "1px solid #e8e8e8" }}>
-                <Input.TextArea
-                    rows={3}
-                    style={{ fontSize: "18px" }}
-                    placeholder="Komment yozing..."
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                />
-                {/* Yulduzchalarni tanlash */}
-                {/*<div className="mt-2 p-3 w-fit bg-white rounded-md shadow-sm flex items-center">*/}
-                {/*    <Text className="mr-2 font-medium">Baho berish:</Text>*/}
-                {/*    <Rate*/}
-                {/*        value={newRating}*/}
-                {/*        onChange={(val) => setNewRating(val)}*/}
-                {/*        character={({ index }) => (*/}
-                {/*            <div className="relative w-6 h-6 flex items-center justify-center">*/}
-                {/*                /!* Tanlanmagan yulduz *!/*/}
-                {/*                <div className="w-full h-full flex items-center justify-center">*/}
-                {/*                    <StarFilled className="text-gray-800 z-0" />*/}
-                {/*                </div>*/}
+               {/* Comment text */}
+               <TextArea
+                   rows={3}
+                   placeholder="Add comment…"
+                   value={text}
+                   onChange={e => setText(e.target.value)}
+                   style={{ fontSize: 16 }}
+               />
+               <Rate value={rating} onChange={v => setRating(v)} character={<StarFilled />} />
+           </div>
 
-
-                {/*            </div>*/}
-                {/*        )}*/}
-                {/*    />*/}
-                {/*</div>*/}
-
-                <Button type="primary" onClick={handleAddComment} style={{ marginTop: 8 }}>
-                    Qo'shish
-                </Button>
-            </div>
-        </div>
+        </Modal>
     );
 };
