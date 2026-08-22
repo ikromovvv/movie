@@ -1,4 +1,4 @@
-import { Compass, Home, Plus, User, LayoutGrid } from "lucide-react";
+import { Home, LayoutGrid, Plus, Settings } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { useAuthStore } from "../../store/authStore";
@@ -17,22 +17,18 @@ export default function MobileNav() {
         <Home size={20} />
         Home
       </NavLink>
-      <NavLink to="/explore" className={linkClass}>
-        <Compass size={20} />
-        Explore
-      </NavLink>
-      <NavLink to="/create-campaign" className="flex flex-1 flex-col items-center py-1.5">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-bg shadow-lg shadow-primary/30">
-          <Plus size={22} />
-        </span>
-      </NavLink>
       <NavLink to="/dashboard" className={linkClass}>
         <LayoutGrid size={20} />
         Dashboard
       </NavLink>
+      <NavLink to={user ? "/create-goal" : "/login"} className="flex flex-1 flex-col items-center py-1.5">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-bg shadow-lg shadow-primary/30">
+          <Plus size={22} />
+        </span>
+      </NavLink>
       <NavLink to={user ? "/settings" : "/login"} className={linkClass}>
-        <User size={20} />
-        Profile
+        <Settings size={20} />
+        Sozlamalar
       </NavLink>
     </nav>
   );

@@ -1,9 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 
-import Campaign from "../pages/Campaign";
-import CreateCampaign from "../pages/CreateCampaign";
+import CreateGoal from "../pages/CreateGoal";
 import Dashboard from "../pages/Dashboard";
-import Explore from "../pages/Explore";
+import GoalDetail from "../pages/GoalDetail";
 import Home from "../pages/Home";
 import Login from "../pages/Login";
 import NotFound from "../pages/NotFound";
@@ -16,15 +15,21 @@ export default function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/explore" element={<Explore />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/c/:slug" element={<Campaign />} />
       <Route
-        path="/create-campaign"
+        path="/goals/:slug"
         element={
           <ProtectedRoute>
-            <CreateCampaign />
+            <GoalDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/create-goal"
+        element={
+          <ProtectedRoute>
+            <CreateGoal />
           </ProtectedRoute>
         }
       />

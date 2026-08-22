@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { getDashboardPayments } from "../services/campaigns";
+import { getDashboardPayments } from "../services/goals";
 import type { Payment } from "../types";
 import { formatDate, formatMoney } from "../utils/format";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Kutilmoqda",
   processing: "Jarayonda",
-  paid: "To'landi",
+  paid: "Bajarildi",
   failed: "Muvaffaqiyatsiz",
   cancelled: "Bekor qilindi",
   refunded: "Qaytarildi",
@@ -19,7 +19,7 @@ export default function Payments() {
 
   useEffect(() => {
     getDashboardPayments()
-      .then((data) => setPayments(data as Payment[]))
+      .then(setPayments)
       .finally(() => setLoading(false));
   }, []);
 
@@ -35,9 +35,13 @@ export default function Payments() {
           {payments.map((p) => (
             <div key={p.id} className="flex items-center justify-between px-4 py-3">
               <div>
-                <div className="text-sm font-medium">{formatMoney(p.amount, p.currency)}</div>
+                <div className="text-sm font-medium">
+                  {p.type === "deposit" ? "Qo'shildi" : "Yechildi"} · {formatMoney(p.amount, p.currency)}
+                </div>
                 <div className="text-xs text-text-secondary">
                   {p.provider} · {formatDate(p.created_at)}
+                  {p.reason && ` · ${p.reason}`}
+                  {p.is_auto && " · avtomatik"}
                 </div>
               </div>
               <span

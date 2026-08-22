@@ -1,24 +1,17 @@
 import { motion } from "framer-motion";
-import { Link2, Rocket, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { PiggyBank, Target, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { getSiteStats } from "../services/campaigns";
-import type { SiteStats } from "../types";
-import { formatMoney } from "../utils/format";
+import { useAuthStore } from "../store/authStore";
 
 const STEPS = [
-  { icon: Rocket, title: "Kapilka yarating", text: "Maqsadingiz va tavsifni kiriting, rasm yuklang." },
-  { icon: Link2, title: "Linkni ulashing", text: "Har bir kapilka uchun noyob havola beriladi." },
-  { icon: Wallet, title: "Pul yig'ing", text: "Click, Payme, Uzum yoki karta orqali xayr-ehson qabul qiling." },
+  { icon: Target, title: "Maqsad yarating", text: "Nima uchun jamg'arayotganingizni va summasini kiriting." },
+  { icon: Wallet, title: "Pul qo'shing", text: "Click, Payme, Uzum yoki karta orqali o'z pulingizni jamg'aring." },
+  { icon: PiggyBank, title: "Xohlagan vaqt yeching", text: "Kerak bo'lsa muddatidan oldin ham yechib olishingiz mumkin." },
 ];
 
 export default function Home() {
-  const [stats, setStats] = useState<SiteStats | null>(null);
-
-  useEffect(() => {
-    getSiteStats().then(setStats).catch(() => setStats(null));
-  }, []);
+  const user = useAuthStore((s) => s.user);
 
   return (
     <div>
@@ -29,7 +22,7 @@ export default function Home() {
           transition={{ duration: 0.5 }}
           className="text-4xl font-semibold tracking-tight sm:text-5xl"
         >
-          Pul yig'ish endi oson.
+          Shaxsiy jamg'armangiz.
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 12 }}
@@ -37,30 +30,14 @@ export default function Home() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="mx-auto mt-4 max-w-xl text-text-secondary"
         >
-          Maqsadingizni yarating, linkni ulashing va pul yig'ishni boshlang.
+          Maqsad qo'ying, o'z pulingizni qo'shib boring va xohlagan vaqtingizda yeching. Faqat siz uchun — hech kim
+          boshqa ko'ra olmaydi.
         </motion.p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link to="/create-campaign" className="btn-primary px-6 py-3">Kapilka yaratish</Link>
+          <Link to={user ? "/create-goal" : "/register"} className="btn-primary px-6 py-3">
+            Boshlash
+          </Link>
           <a href="#how" className="btn-secondary px-6 py-3">Qanday ishlaydi?</a>
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto grid max-w-4xl grid-cols-3 gap-4 px-6 py-10 text-center">
-          <div>
-            <div className="text-2xl font-semibold sm:text-3xl">{stats?.total_campaigns ?? "—"}</div>
-            <div className="mt-1 text-xs text-text-secondary sm:text-sm">Kapilkalar</div>
-          </div>
-          <div>
-            <div className="text-2xl font-semibold sm:text-3xl">
-              {stats ? formatMoney(stats.total_collected_uzs, "UZS") : "—"}
-            </div>
-            <div className="mt-1 text-xs text-text-secondary sm:text-sm">Yig'ilgan mablag'</div>
-          </div>
-          <div>
-            <div className="text-2xl font-semibold sm:text-3xl">{stats?.total_users ?? "—"}</div>
-            <div className="mt-1 text-xs text-text-secondary sm:text-sm">Foydalanuvchilar</div>
-          </div>
         </div>
       </section>
 

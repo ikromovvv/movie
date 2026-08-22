@@ -17,13 +17,15 @@ export default function Navbar() {
           Online Kapilka
         </Link>
         <nav className="flex items-center gap-6 text-sm text-text-secondary">
-          <Link to="/explore" className="hover:text-text-primary">Explore</Link>
           {user && <Link to="/dashboard" className="hover:text-text-primary">Dashboard</Link>}
-          <Link to="/create-campaign" className="btn-primary">Kapilka yaratish</Link>
+          {user && <Link to="/settings" className="hover:text-text-primary">Sozlamalar</Link>}
           {user ? (
-            <button onClick={() => { logout(); navigate("/"); }} className="hover:text-text-primary">
-              Chiqish
-            </button>
+            <>
+              <Link to="/create-goal" className="btn-primary">Maqsad yaratish</Link>
+              <button onClick={() => { logout(); navigate("/"); }} className="hover:text-text-primary">
+                Chiqish
+              </button>
+            </>
           ) : (
             <Link to="/login" className="hover:text-text-primary">Kirish</Link>
           )}

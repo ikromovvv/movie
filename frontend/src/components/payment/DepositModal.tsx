@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import Modal from "../ui/Modal";
-import { donateToCampaign, getPayment, simulateProviderCallback } from "../../services/campaigns";
-import type { Campaign, PaymentProviderCode } from "../../types";
+import { depositToGoal, getPayment, simulateProviderCallback } from "../../services/goals";
+import type { Goal, PaymentProviderCode } from "../../types";
 import { formatMoney } from "../../utils/format";
 
 const QUICK_AMOUNTS = [10000, 25000, 50000, 100000, 250000];
@@ -15,19 +15,16 @@ const PROVIDERS: { code: PaymentProviderCode; label: string }[] = [
 ];
 
 interface Props {
-  campaign: Campaign;
+  goal: Goal;
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function DonateModal({ campaign, open, onClose, onSuccess }: Props) {
+export default function DepositModal({ goal, open, onClose, onSuccess }: Props) {
   const [amount, setAmount] = useState<number | "">(25000);
   const [customAmount, setCustomAmount] = useState("");
   const [provider, setProvider] = useState<PaymentProviderCode>("click");
-  const [donorName, setDonorName] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  const [message, setMessage] = useState("");
   const [step, setStep] = useState<"form" | "processing" | "success" | "error">("form");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -50,19 +47,16 @@ export default function DonateModal({ campaign, open, onClose, onSuccess }: Prop
     }
     setStep("processing");
     try {
-      // Donation creation always goes through the payment abstraction on the
+      // Deposit creation always goes through the payment abstraction on the
       // backend (apps.payments.providers.registry) -- never marked paid here.
-      const { payment } = await donateToCampaign(campaign.id, {
+      const { payment } = await depositToGoal(goal.id, {
         amount: String(finalAmount),
         provider,
-        donor_name: isAnonymous ? "" : donorName,
-        is_anonymous: isAnonymous,
-        message,
       });
 
       // MVP simplification: no real Click/Payme/Uzum sandbox credentials
       // to redirect to, so we ask a DEBUG-only endpoint to stand in for
-      // the provider's callback (see services/campaigns.ts). Either way,
+      // the provider's callback (see services/goals.ts). Either way,
       // "paid" is only ever true once the backend says so below -- we
       // poll the real payment status rather than trusting a client timer.
       await simulateProviderCallback(payment.id);
@@ -104,7 +98,7 @@ export default function DonateModal({ campaign, open, onClose, onSuccess }: Prop
                     : "border-border text-text-secondary hover:text-text-primary"
                 }`}
               >
-                {formatMoney(amt, "UZS")}
+                {formatMoney(amt, goal.currency)}
               </button>
             ))}
           </div>
@@ -136,26 +130,10 @@ export default function DonateModal({ campaign, open, onClose, onSuccess }: Prop
             </div>
           </div>
 
-          <label className="flex items-center justify-between text-sm">
-            Anonim qilib qoldirish
-            <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
-          </label>
-
-          {!isAnonymous && (
-            <input className="input" placeholder="Ismingiz (ixtiyoriy)" value={donorName} onChange={(e) => setDonorName(e.target.value)} />
-          )}
-
-          <textarea
-            className="input min-h-[70px]"
-            placeholder="Xabar qoldiring (ixtiyoriy)"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-
           {errorMsg && <p className="text-xs text-danger">{errorMsg}</p>}
 
           <button className="btn-primary" onClick={handleSubmit}>
-            Davom etish — {formatMoney(finalAmount || 0, "UZS")}
+            Qo'shish — {formatMoney(finalAmount || 0, goal.currency)}
           </button>
         </div>
       )}
@@ -172,7 +150,7 @@ export default function DonateModal({ campaign, open, onClose, onSuccess }: Prop
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary text-2xl">✓</div>
           <h3 className="text-lg font-semibold">Rahmat!</h3>
           <p className="text-sm text-text-secondary">
-            Sizning {formatMoney(finalAmount, "UZS")} miqdoridagi xayr-ehsoningiz qabul qilindi.
+            {formatMoney(finalAmount, goal.currency)} miqdoridagi mablag' kapilkangizga qo'shildi.
           </p>
           <button className="btn-primary mt-3 w-full" onClick={handleClose}>
             Yopish

@@ -17,13 +17,10 @@ function setMetaTag(attr: "name" | "property", key: string, content: string) {
 }
 
 /**
- * Client-side document title/meta injection for the SPA experience.
- * Note: this only affects what a real browser sees after JS runs -- link
- * -preview bots (Telegram, etc.) hitting `/c/:slug` never execute this;
- * they're served the server-rendered OG shell from the Django backend
- * instead (see apps/campaigns/public_views.py). This hook just keeps the
- * in-app tab title/description correct for human visitors and in-app
- * navigation.
+ * Client-side document title/meta injection for the SPA. A goal page is
+ * private to its owner (auth-gated), so this only ever needs to set the
+ * in-app tab title/description for the signed-in owner -- there is no
+ * public/bot-crawler shell to keep in sync with any more.
  */
 export function useDocumentMeta({ title, description, image }: MetaOptions) {
   useEffect(() => {
