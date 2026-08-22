@@ -2,17 +2,22 @@
 set -e
 
 echo "Waiting for postgres..."
-until nc -z "${POSTGRES_HOST:-postgres}" "${POSTGRES_PORT:-5432}"; do
-  sleep 0.5
-done
-echo "Postgres is up."
+python - <<'PY'
+import os
+import socket
+import time
 
-echo "Waiting for redis..."
-until nc -z "${REDIS_HOST:-redis}" "${REDIS_PORT:-6379}"; do
-  sleep 0.5
-done
-echo "Redis is up."
+host = os.environ.get("POSTGRES_HOST", "postgres")
+port = int(os.environ.get("POSTGRES_PORT", "5432"))
+for _ in range(60):
+    try:
+        socket.create_connection((host, port), timeout=2).close()
+        break
+    except OSError:
+        time.sleep(1)
+PY
 
 python manage.py migrate --noinput
+python manage.py collectstatic --noinput --clear || true
 
-exec daphne -b 0.0.0.0 -p 8000 config.asgi:application
+exec "$@"

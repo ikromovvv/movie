@@ -1,43 +1,33 @@
 from django.conf import settings
 from django.db import models
 
+from apps.campaigns.models import Campaign
 
-class Block(models.Model):
-    blocker = models.ForeignKey(
-        settings.AUTH_USER_MODEL, related_name="blocking", on_delete=models.CASCADE
-    )
-    blocked = models.ForeignKey(
-        settings.AUTH_USER_MODEL, related_name="blocked_by", on_delete=models.CASCADE
-    )
+
+class CampaignReport(models.Model):
+    class Reason(models.TextChoices):
+        FRAUD = "fraud", "Fraud"
+        SCAM = "scam", "Scam"
+        ILLEGAL = "illegal_content", "Illegal content"
+        FAKE_INFO = "fake_information", "Fake information"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        REVIEWING = "reviewing", "Reviewing"
+        RESOLVED = "resolved", "Resolved"
+        REJECTED = "rejected", "Rejected"
+
+    campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_filed")
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("blocker", "blocked")
+        ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.blocker} blocked {self.blocked}"
-
-
-class Report(models.Model):
-    STATUS_CHOICES = [
-        ("open", "Open"),
-        ("reviewed", "Reviewed"),
-        ("dismissed", "Dismissed"),
-    ]
-
-    reporter = models.ForeignKey(
-        settings.AUTH_USER_MODEL, related_name="reports_made", on_delete=models.CASCADE
-    )
-    reported_user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, related_name="reports_received", on_delete=models.CASCADE
-    )
-    conversation = models.ForeignKey(
-        "conversations.Conversation", null=True, blank=True, on_delete=models.SET_NULL
-    )
-    reason = models.CharField(max_length=64)
-    description = models.TextField(blank=True, default="")
-    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="open")
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"Report({self.reporter} -> {self.reported_user})"
+        return f"Report on {self.campaign} ({self.reason})"
