@@ -1,33 +1,30 @@
-import axios, { AxiosError } from "axios";
-import { useAuthStore } from "@/store/authStore";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
-export const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws";
+import { clearTokens, getStoredTokens, storeTokens } from "../store/authStore";
 
-export const api = axios.create({
-  baseURL: API_URL,
-});
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
+
+export const api = axios.create({ baseURL: API_URL });
 
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken;
-  if (token) {
+  const { access } = getStoredTokens();
+  if (access) {
     config.headers = config.headers ?? {};
-    config.headers.Authorization = `Bearer ${token}`;
+    config.headers.Authorization = `Bearer ${access}`;
   }
   return config;
 });
 
-let refreshPromise: Promise<string | null> | null = null;
+let refreshing: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
-  const refresh = useAuthStore.getState().refreshToken;
+  const { refresh } = getStoredTokens();
   if (!refresh) return null;
   try {
     const { data } = await axios.post(`${API_URL}/auth/refresh/`, { refresh });
-    useAuthStore.getState().setAccessToken(data.access);
+    storeTokens(data.access, refresh);
     return data.access as string;
   } catch {
-    useAuthStore.getState().logout();
     return null;
   }
 }
@@ -35,39 +32,24 @@ async function refreshAccessToken(): Promise<string | null> {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as (typeof error.config & { _retry?: boolean }) | undefined;
-    if (error.response?.status === 401 && original && !original._retry) {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+
+    if (error.response?.status === 401 && original && !original._retry && !original.url?.includes("/auth/")) {
       original._retry = true;
-      if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null;
+      if (!refreshing) {
+        refreshing = refreshAccessToken().finally(() => {
+          refreshing = null;
         });
       }
-      const newToken = await refreshPromise;
-      if (newToken) {
+      const newAccess = await refreshing;
+      if (newAccess) {
         original.headers = original.headers ?? {};
-        (original.headers as Record<string, string>).Authorization = `Bearer ${newToken}`;
+        original.headers.Authorization = `Bearer ${newAccess}`;
         return api(original);
       }
+      clearTokens();
+      window.location.href = "/login";
     }
     return Promise.reject(error);
   }
 );
-
-export function apiErrorMessage(error: unknown, fallback = "Something went wrong."): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data;
-    if (typeof data === "string") return data;
-    if (data && typeof data === "object") {
-      if ("detail" in data && typeof (data as any).detail === "string") {
-        return (data as any).detail;
-      }
-      const firstKey = Object.keys(data)[0];
-      if (firstKey) {
-        const val = (data as any)[firstKey];
-        return Array.isArray(val) ? String(val[0]) : String(val);
-      }
-    }
-  }
-  return fallback;
-}

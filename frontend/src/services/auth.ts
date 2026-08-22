@@ -1,9 +1,16 @@
 import { api } from "./api";
-import type { AuthResponse, Me } from "@/types/user";
+import type { User } from "../types";
 
-export async function register(payload: {
+export interface AuthResponse {
+  user: User;
+  access: string;
+  refresh: string;
+}
+
+export async function registerUser(payload: {
   username: string;
-  email?: string;
+  email: string;
+  name: string;
   password: string;
   confirm_password: string;
 }): Promise<AuthResponse> {
@@ -11,31 +18,12 @@ export async function register(payload: {
   return data;
 }
 
-export async function login(username: string, password: string): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>("/auth/login/", { username, password });
-  return data;
+export async function loginUser(payload: { username: string; password: string }): Promise<AuthResponse> {
+  const { data } = await api.post("/auth/login/", payload);
+  return { user: data.user, access: data.access, refresh: data.refresh };
 }
 
-export async function loginAnonymously(): Promise<AuthResponse> {
-  const { data } = await api.post<AuthResponse>("/auth/anonymous/");
-  return data;
-}
-
-export async function refreshAccess(refresh: string): Promise<{ access: string }> {
-  const { data } = await api.post<{ access: string }>("/auth/refresh/", { refresh });
-  return data;
-}
-
-export async function logout(refresh: string | null): Promise<void> {
-  await api.post("/auth/logout/", refresh ? { refresh } : {});
-}
-
-export async function fetchMe(): Promise<Me> {
-  const { data } = await api.get<Me>("/users/me/");
-  return data;
-}
-
-export async function updateMe(payload: Partial<Me>): Promise<Me> {
-  const { data } = await api.patch<Me>("/users/me/", payload);
+export async function fetchMe(): Promise<User> {
+  const { data } = await api.get<User>("/auth/me/");
   return data;
 }

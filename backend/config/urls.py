@@ -1,9 +1,16 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/", include("apps.users.urls")),
-    path("api/", include("apps.conversations.urls")),
-    path("api/", include("apps.matching.urls")),
+    path("api/auth/", include("apps.users.urls")),
+    path("api/", include("apps.campaigns.urls")),
+    path("api/payments/", include("apps.payments.urls")),
+    path("api/", include("apps.notifications.urls")),
+    path("c/", include("apps.campaigns.public_urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

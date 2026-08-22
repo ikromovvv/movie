@@ -1,22 +1,24 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { useLocation } from "react-router-dom";
-import { AppRouter } from "@/router";
+import { useEffect } from "react";
+
+import Toaster from "./components/ui/Toaster";
+import MobileNav from "./components/layout/MobileNav";
+import Navbar from "./components/layout/Navbar";
+import AppRouter from "./router";
+import { useAuthStore } from "./store/authStore";
 
 export default function App() {
-  const location = useLocation();
+  const hydrate = useAuthStore((s) => s.hydrate);
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="min-h-screen"
-      >
-        <AppRouter />
-      </motion.div>
-    </AnimatePresence>
+    <div className="min-h-screen bg-bg pb-16 sm:pb-0">
+      <Navbar />
+      <AppRouter />
+      <MobileNav />
+      <Toaster />
+    </div>
   );
 }
