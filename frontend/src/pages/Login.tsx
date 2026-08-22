@@ -1,102 +1,54 @@
-import { FormEvent, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/Button";
-import { TextInput } from "@/components/ui/TextInput";
-import { useAuth } from "@/hooks/useAuth";
-import { apiErrorMessage } from "@/services/api";
+import { z } from "zod";
+
+import { loginUser } from "../services/auth";
+import { useAuthStore } from "../store/authStore";
+
+const schema = z.object({
+  username: z.string().min(1, "Required"),
+  password: z.string().min(1, "Required"),
+});
+type FormData = z.infer<typeof schema>;
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, loginAnonymously } = useAuth();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const setAuth = useAuthStore((s) => s.setAuth);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
+  const onSubmit = async (data: FormData) => {
     try {
-      await login(username, password);
-      navigate("/discover");
-    } catch (err) {
-      setError(apiErrorMessage(err, "Invalid username or password."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAnonymous = async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      await loginAnonymously();
-      navigate("/discover");
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not start an anonymous session."));
-    } finally {
-      setLoading(false);
+      const res = await loginUser(data);
+      setAuth(res);
+      navigate("/dashboard");
+    } catch {
+      setError("root", { message: "Login yoki parol noto'g'ri." });
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-bg">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-sm flex flex-col gap-6"
-      >
-        <div className="text-center">
-          <Link to="/" className="inline-flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent" />
-            <span className="font-semibold text-primary">Online Kapilka</span>
-          </Link>
-          <h1 className="text-xl font-semibold text-primary mt-4">Welcome back</h1>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <TextInput
-            label="Username"
-            name="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            required
-          />
-          <TextInput
-            label="Password"
-            name="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-          {error && <p className="text-sm text-red-400">{error}</p>}
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? "Signing in…" : "Sign in"}
-          </Button>
-        </form>
-
-        <div className="flex items-center gap-3">
-          <span className="flex-1 h-px bg-border" />
-          <span className="text-xs text-muted">or</span>
-          <span className="flex-1 h-px bg-border" />
-        </div>
-
-        <Button variant="secondary" onClick={handleAnonymous} disabled={loading} className="w-full">
-          Continue anonymously
-        </Button>
-
-        <p className="text-sm text-secondary text-center">
-          Don&rsquo;t have an account?{" "}
-          <Link to="/register" className="text-accent hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </motion.div>
+    <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center px-6">
+      <h1 className="mb-1 text-2xl font-semibold">Kirish</h1>
+      <p className="mb-6 text-sm text-text-secondary">Online Kapilka hisobingizga kiring.</p>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+        <input className="input" placeholder="Username" {...register("username")} />
+        {errors.username && <p className="text-xs text-danger">{errors.username.message}</p>}
+        <input className="input" type="password" placeholder="Parol" {...register("password")} />
+        {errors.password && <p className="text-xs text-danger">{errors.password.message}</p>}
+        {errors.root && <p className="text-xs text-danger">{errors.root.message}</p>}
+        <button className="btn-primary mt-2" disabled={isSubmitting} type="submit">
+          {isSubmitting ? "Kirilmoqda..." : "Kirish"}
+        </button>
+      </form>
+      <p className="mt-4 text-sm text-text-secondary">
+        Hisobingiz yo'qmi? <Link to="/register" className="text-primary">Ro'yxatdan o'tish</Link>
+      </p>
     </div>
   );
 }

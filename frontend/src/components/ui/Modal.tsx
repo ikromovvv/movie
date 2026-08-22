@@ -1,41 +1,37 @@
-import { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import type { ReactNode } from "react";
 
-interface ModalProps {
-  isOpen: boolean;
+interface Props {
+  open: boolean;
   onClose: () => void;
   title?: string;
   children: ReactNode;
 }
 
-export function Modal({ isOpen, onClose, title, children }: ModalProps) {
+export default function Modal({ open, onClose, title, children }: Props) {
   return (
     <AnimatePresence>
-      {isOpen && (
+      {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
         >
           <motion.div
-            className="w-full max-w-sm bg-surface border border-border rounded-lg p-6"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.15 }}
+            className="card w-full max-w-md p-5 sm:p-6"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
-              {title && <h3 className="text-base font-semibold text-primary">{title}</h3>}
-              <button
-                onClick={onClose}
-                className="ml-auto text-muted hover:text-primary transition-colors"
-                aria-label="Close"
-              >
-                <X size={18} />
+            <div className="mb-4 flex items-center justify-between">
+              {title && <h3 className="text-lg font-semibold">{title}</h3>}
+              <button onClick={onClose} className="ml-auto text-text-muted hover:text-text-primary">
+                <X size={20} />
               </button>
             </div>
             {children}
