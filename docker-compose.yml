@@ -34,8 +34,10 @@ services:
       POSTGRES_PORT: 5432
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - ./backend:/app
+      - media-data:/app/media
     ports:
       - "8000:8000"
     depends_on:
@@ -43,6 +45,42 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  celery-worker:
+    build: ./backend
+    command: celery -A config worker -l info
+    env_file:
+      - ./backend/.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend:/app
+      - media-data:/app/media
+    entrypoint: []
+    depends_on:
+      - backend
+
+  celery-beat:
+    build: ./backend
+    command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    env_file:
+      - ./backend/.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend:/app
+      - media-data:/app/media
+    entrypoint: []
+    depends_on:
+      - backend
 
   frontend:
     build: ./frontend
@@ -69,3 +107,4 @@ services:
 
 volumes:
   postgres-data:
+  media-data:
