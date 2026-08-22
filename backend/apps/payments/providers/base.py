@@ -30,9 +30,9 @@ class WebhookResult:
 
 class PaymentProvider(ABC):
     """Strategy interface every payment provider (Click, Payme, Uzum, bank
-    card, ...) implements. Campaign/donation code only ever talks to this
-    interface via `apps.payments.providers.registry.get_provider`, never to
-    a concrete provider class directly.
+    card, ...) implements. Goal deposit/withdrawal code only ever talks to
+    this interface via `apps.payments.providers.registry.get_provider`,
+    never to a concrete provider class directly.
     """
 
     code: str
@@ -47,6 +47,6 @@ class PaymentProvider(ABC):
     def verify_webhook(self, headers: dict, body: dict[str, Any]) -> WebhookResult:
         """Verify the inbound webhook's signature/auth and figure out which
         Payment it refers to and what happened to it. Must NOT mutate
-        Donation/Campaign state itself -- that is done centrally and
-        idempotently by `apps.payments.services.confirm_payment`."""
+        Goal state itself -- that is done centrally and idempotently by
+        `apps.payments.services.confirm_payment`."""
         raise NotImplementedError

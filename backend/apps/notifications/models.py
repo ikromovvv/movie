@@ -4,10 +4,9 @@ from django.db import models
 
 class Notification(models.Model):
     class Type(models.TextChoices):
-        DONATION_RECEIVED = "donation_received", "Donation received"
-        CAMPAIGN_EXPIRED = "campaign_expired", "Campaign expired"
-        CAMPAIGN_COMPLETED = "campaign_completed", "Campaign completed"
-        COMMENT_ADDED = "comment_added", "Comment added"
+        DEPOSIT_RECEIVED = "deposit_received", "Deposit received"
+        WITHDRAWAL_COMPLETED = "withdrawal_completed", "Withdrawal completed"
+        GOAL_COMPLETED = "goal_completed", "Goal completed"
         DEADLINE_REMINDER = "deadline_reminder", "Deadline reminder"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")

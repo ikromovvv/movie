@@ -11,23 +11,51 @@ def send_email_task(to_email: str, subject: str, message: str):
 
 
 @shared_task
-def send_donation_notification(donation_id: int):
-    from apps.donations.models import Donation
+def send_deposit_notification(payment_id: int):
+    from apps.payments.models import Payment
 
     from .models import Notification
 
     try:
-        donation = Donation.objects.select_related("campaign", "campaign__owner").get(pk=donation_id)
-    except Donation.DoesNotExist:
+        payment = Payment.objects.select_related("goal", "goal__owner").get(pk=payment_id)
+    except Payment.DoesNotExist:
         return {"sent": False}
 
-    owner = donation.campaign.owner
-    message = f"{donation.display_name} donated {donation.amount} {donation.currency} to \"{donation.campaign.title}\"."
+    owner = payment.goal.owner
+    message = f"You deposited {payment.amount} {payment.currency} into \"{payment.goal.title}\"."
     Notification.objects.create(
         user=owner,
-        type=Notification.Type.DONATION_RECEIVED,
+        type=Notification.Type.DEPOSIT_RECEIVED,
         message=message,
-        payload={"campaign_id": donation.campaign_id, "donation_id": donation.id, "amount": str(donation.amount)},
+        payload={"goal_id": payment.goal_id, "payment_id": payment.id, "amount": str(payment.amount)},
     )
-    send_email_task.delay(owner.email, "New donation received", message)
+    send_email_task.delay(owner.email, "Deposit received", message)
+    return {"sent": True}
+
+
+@shared_task
+def send_withdrawal_notification(payment_id: int):
+    from apps.payments.models import Payment
+
+    from .models import Notification
+
+    try:
+        payment = Payment.objects.select_related("goal", "goal__owner", "linked_card").get(pk=payment_id)
+    except Payment.DoesNotExist:
+        return {"sent": False}
+
+    owner = payment.goal.owner
+    card_display = payment.linked_card.masked_display if payment.linked_card else "your linked card"
+    trigger = "automatically at the deadline" if payment.is_auto else "on your request"
+    message = (
+        f"{payment.amount} {payment.currency} was withdrawn from \"{payment.goal.title}\" to {card_display} "
+        f"({trigger})."
+    )
+    Notification.objects.create(
+        user=owner,
+        type=Notification.Type.WITHDRAWAL_COMPLETED,
+        message=message,
+        payload={"goal_id": payment.goal_id, "payment_id": payment.id, "amount": str(payment.amount)},
+    )
+    send_email_task.delay(owner.email, "Withdrawal completed", message)
     return {"sent": True}

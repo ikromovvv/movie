@@ -24,11 +24,9 @@ INSTALLED_APPS = [
     "channels",
     "django_celery_beat",
     "apps.users",
-    "apps.campaigns",
-    "apps.donations",
+    "apps.goals",
     "apps.payments",
     "apps.notifications",
-    "apps.moderation",
 ]
 
 MIDDLEWARE = [
@@ -107,7 +105,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticatedOrReadOnly",),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 12,
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),

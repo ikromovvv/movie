@@ -10,16 +10,12 @@ app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 
 app.conf.beat_schedule = {
-    "check-expired-campaigns": {
-        "task": "apps.campaigns.tasks.check_expired_campaigns",
-        "schedule": crontab(minute="*/30"),
-    },
-    "send-deadline-reminders": {
-        "task": "apps.campaigns.tasks.send_deadline_reminders",
-        "schedule": crontab(hour=9, minute=0),
-    },
-    "generate-campaign-statistics": {
-        "task": "apps.campaigns.tasks.generate_campaign_statistics",
-        "schedule": crontab(hour=0, minute=15),
+    # Deadline sweep: withdraws the full balance of any goal whose deadline
+    # has passed to the owner's linked card, exactly once per goal. Runs
+    # frequently since it's the mechanism that makes "automatic at the
+    # deadline" actually timely.
+    "auto-withdraw-due-goals": {
+        "task": "apps.goals.tasks.auto_withdraw_due_goals",
+        "schedule": crontab(minute="*/5"),
     },
 }

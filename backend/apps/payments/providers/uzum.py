@@ -1,7 +1,7 @@
 """Uzum Bank / Uzum Nasiya payment provider -- registered but stubbed.
 
 Demonstrates that the registry can hold a provider with no working
-implementation yet without touching any campaign/donation code: it raises
+implementation yet without touching any goal/payment code: it raises
 `NotImplementedError` from both entry points until real Uzum API
 credentials and docs are wired in.
 """
